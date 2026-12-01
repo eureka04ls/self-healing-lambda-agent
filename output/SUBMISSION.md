@@ -63,4 +63,4 @@ production, and post the incident report to Slack.
 
 ## Code
 
-GitHub: <REPO_URL>
+GitHub: https://github.com/eureka04ls/self-healing-lambda-agent
