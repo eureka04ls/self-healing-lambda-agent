@@ -1,0 +1,30 @@
+<!doctype html><html><head><meta charset="utf-8"><title>Self-Healing Lambda Deployer</title>
+<style>
+html,body{margin:0;height:100%;background:#0d1117;color:#e6edf3;font-family:-apple-system,Helvetica,sans-serif;overflow:hidden}
+.s{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;opacity:0;transition:opacity .6s;padding:3vh 4vw;box-sizing:border-box}
+.s.on{opacity:1}
+h1{font-size:5vw;margin:0 0 2vh}h2{font-size:2.6vw;margin:0 0 2vh;color:#6cb6ff;text-align:center}
+p{font-size:2vw;margin:.6vh 0;color:#c9d1d9;text-align:center;max-width:85vw}
+img{max-width:92vw;max-height:72vh;border-radius:10px;box-shadow:0 10px 40px #000a}
+.flow{font:2vw Menlo,monospace;color:#57d37c;text-align:center;line-height:1.7}
+.big{font-size:4vw;color:#57d37c;font-weight:700}
+.bar{position:absolute;bottom:0;left:0;height:6px;background:#6cb6ff;transition:width linear}
+</style></head><body>
+<div class="s" data-t="9"><h1>Self-Healing Lambda Deployer</h1><p>A Strands agent on Amazon Bedrock AgentCore that detects, fixes,<br>and <b>proves</b> fixes for failing AWS Lambda functions — with no human in the loop.</p><p style="color:#8b949e">re:Invent 2026 · Agent Dash Hackathon</p></div>
+<div class="s" data-t="8"><h2>The problem</h2><p>A Lambda breaks at 3 AM. Someone gets paged, reads CloudWatch Logs,<br>guesses the root cause, patches, redeploys, and tests by hand.</p><p class="big">What if an agent did the whole on-call loop?</p></div>
+<div class="s" data-t="10"><h2>Fully serverless architecture</h2><div class="flow">Lambda errors<br>↓<br>CloudWatch alarm → EventBridge → trigger Lambda<br>↓ InvokeAgentRuntime<br>Strands agent on AgentCore Runtime (Claude on Bedrock)<br>↓<br>diagnose → snapshot → fix → prove → report</div></div>
+<div class="s" data-t="11"><h2>1. It wakes up on its own</h2><img src="../screenshots/3-zero-touch-timeline.png"><p>Alarms fire → EventBridge invokes the agent → both functions healed in under a minute.</p></div>
+<div class="s" data-t="10"><h2>2. Real AWS, real recovery</h2><img src="../screenshots/4-console-cloudwatch-alarm.png"><p>CloudWatch: ALARM (red) → healed → OK (green).</p></div>
+<div class="s" data-t="11"><h2>3. It doesn't just stop the crash — it proves correctness</h2><img src="../screenshots/2-incident-report.png"><p>6 planted bugs fixed — including 2 silent logic bugs that never threw an error.</p></div>
+<div class="s" data-t="10"><h2>Guardrails</h2><p>✔ Least-privilege IAM, scoped to <code>agentdash-*</code> functions</p><p>✔ Original code snapshotted as a Lambda version before any change</p><p>✔ 4 fix rounds max, then automatic rollback (verified)</p><p>✔ Same loop builds new APIs: Celsius→Fahrenheit, 7/7 tests in 18 s</p></div>
+<div class="s" data-t="9"><h2>Reuse the pattern</h2><p>Six boto3 tools + one loop: discover → diagnose → snapshot → fix → prove → rollback.</p><p>Next: human approval via pull request, Slack incident reports.</p><p class="big" style="font-size:2.4vw">github.com/eureka04ls/self-healing-lambda-agent</p></div>
+<div class="bar" id="bar"></div>
+<script>
+const s=[...document.querySelectorAll('.s')],bar=document.getElementById('bar');
+const total=s.reduce((a,e)=>a+ +e.dataset.t,0);let i=0,el=0;
+function show(){s.forEach((e,j)=>e.classList.toggle('on',j===i));const t=+s[i].dataset.t;bar.style.transition='none';bar.style.width=(el/total*100)+'%';requestAnimationFrame(()=>{bar.style.transition='width '+t+'s linear';bar.style.width=((el+t)/total*100)+'%'});setTimeout(()=>{el+=t;if(++i<s.length)show()},t*1000)}
+s[0].classList.add('on');
+let started=false;
+function tryStart(){if(started)return;if(window.innerHeight>=screen.height-40){started=true;setTimeout(show,4000)}}
+window.addEventListener('resize',tryStart);setInterval(tryStart,300);
+</script></body></html>
