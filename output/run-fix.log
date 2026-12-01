@@ -1,0 +1,92 @@
+
+[94m🤖 Request: My Lambda function order-total is crashing in production. Find the bugs, fix them, and prove it works.[0m
+
+
+I'll start by retrieving the current source code and recent error logs to diagnose the issue.
+Tool #1: get_function_code
+
+Tool #2: read_recent_logs
+
+[94m📥 Downloading current code of agentdash-order-total[0m
+
+[94m🔎 Reading CloudWatch Logs for agentdash-order-total[0m
+I can see multiple bugs in the code:
+
+1. **KeyError on `event["coupon"]`**: Crashes when the `coupon` field is missing from the event.
+2. **KeyError on `COUPONS[event["coupon"]]`**: Crashes when a coupon code isn't in the `COUPONS` dictionary.
+3. **Discount applied incorrectly**: `discount` is a percentage (e.g., 0.10) but subtracted as a raw number instead of being multiplied.
+4. **No input validation**: Missing `items`, wrong types for `price`/`qty`, empty input — all cause unhandled crashes.
+
+Let me fix all of these and deploy:
+Tool #3: deploy_lambda
+
+[94m🚀 Deploying agentdash-order-total (61 lines)[0m
+
+[92m✅ agentdash-order-total updated[0m
+Now let me run a comprehensive set of tests — normal case, edge cases, and error cases:
+Tool #4: invoke_lambda
+
+Tool #5: invoke_lambda
+
+Tool #6: invoke_lambda
+
+Tool #7: invoke_lambda
+
+Tool #8: invoke_lambda
+
+Tool #9: invoke_lambda
+
+Tool #10: invoke_lambda
+
+[93m🧪 Testing agentdash-order-total with {"items": [{"price": 10.00, "qty": 2}, {"price": 5.50, "qty": 1}], "coupon": "SAVE10"}[0m
+
+[93m🧪 Testing agentdash-order-total with {"items": [{"price": 100, "qty": 1}]}[0m
+
+[93m🧪 Testing agentdash-order-total with {}[0m
+
+[93m🧪 Testing agentdash-order-total with {"items": [], "coupon": "SAVE10"}[0m
+
+[93m🧪 Testing agentdash-order-total with {"items": [{"price": 10, "qty": 2}], "coupon": "INVALID"}[0m
+
+[93m🧪 Testing agentdash-order-total with {"items": [{"price": "abc", "qty": 1}]}[0m
+
+[93m🧪 Testing agentdash-order-total with "not an object"[0m
+
+[92m✔ OK: {"statusCode": 400, "body": "{\"error\": \"Request body must be a JSON object.\"}"}[0m
+
+[92m✔ OK: {"statusCode": 200, "body": "{\"subtotal\": 25.5, \"discount\": \"10%\", \"total\": 24.79}"}[0m
+
+[92m✔ OK: {"statusCode": 200, "body": "{\"subtotal\": 100.0, \"discount\": \"0%\", \"total\": 108.0}"}[0m
+
+[92m✔ OK: {"statusCode": 400, "body": "{\"error\": \"Unknown coupon code: 'INVALID'.\"}"}[0m
+
+[92m✔ OK: {"statusCode": 400, "body": "{\"error\": \"Item at index 0: each item needs numeric 'price' and integer 'qty'. (could not convert string to float: 'abc')\"}"}[0m
+
+[92m✔ OK: {"statusCode": 400, "body": "{\"error\": \"'items' must be a non-empty list.\"}"}[0m
+
+[92m✔ OK: {"statusCode": 400, "body": "{\"error\": \"'items' must be a non-empty list.\"}"}[0m
+All 7 tests pass perfectly — no crashes, correct calculations, and clean error messages. Let me verify the math on the normal case:
+- Subtotal: (10.00 × 2) + (5.50 × 1) = 25.50 ✅
+- Discount: 10% → 25.50 × 0.90 = 22.95
+- Tax: 22.95 × 1.08 = 24.786 → rounded to 24.79 ✅
+
+## Result
+
+- **Function**: `order-total`
+- **Bugs found and fixed**:
+  1. **`KeyError` on missing `coupon`** — `event["coupon"]` crashed when the key was absent. Fixed with `event.get("coupon")` and made coupon optional.
+  2. **`KeyError` on invalid coupon code** — `COUPONS[event["coupon"]]` crashed for unknown codes. Fixed with an explicit lookup check and 400 error.
+  3. **Discount applied incorrectly** — The discount percentage (e.g., 0.10) was subtracted as a dollar amount instead of multiplied. Fixed to `subtotal * (1 - discount_pct)`.
+  4. **No input validation** — Missing `items`, non-numeric prices, empty lists, and non-object payloads all caused unhandled crashes. Added comprehensive validation returning clear 400 errors.
+
+- **Test results**:
+
+| # | Payload | Status | Result |
+|---|---------|--------|--------|
+| 1 | 2 items + `SAVE10` coupon | 200 | `subtotal: 25.50, discount: 10%, total: 24.79` |
+| 2 | 1 item, no coupon | 200 | `subtotal: 100.0, discount: 0%, total: 108.0` |
+| 3 | `{}` (missing items) | 400 | `'items' must be a non-empty list.` |
+| 4 | String price `"abc"` | 400 | `could not convert string to float: 'abc'` |
+| 5 | Invalid coupon `"INVALID"` | 400 | `Unknown coupon code: 'INVALID'.` |
+| 6 | Empty items list `[]` | 400 | `'items' must be a non-empty list.` |
+| 7 | Non-object payload `"not an object"` | 400 | `Request body must be a JSON object.` |

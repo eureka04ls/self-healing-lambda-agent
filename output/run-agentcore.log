@@ -1,0 +1,57 @@
+╭──────────────────────────── selfhealing_deployer ────────────────────────────╮
+│ Session: ee376d15-1faa-4076-bba2-033c9b423063                                │
+│ Request ID: 3644d54f-6a6e-4e1e-8d14-a54c100f94bd                             │
+│ ARN:                                                                         │
+│ arn:aws:bedrock-agentcore:us-west-2:ACCOUNT_ID:runtime/selfhealing_deploye │
+│ r-RQLaTb4WAO                                                                 │
+│ Logs: aws logs tail                                                          │
+│ /aws/bedrock-agentcore/runtimes/selfhealing_deployer-RQLaTb4WAO-DEFAULT      │
+│ --log-stream-name-prefix "2026/12/01/[runtime-logs" --follow                 │
+│       aws logs tail                                                          │
+│ /aws/bedrock-agentcore/runtimes/selfhealing_deployer-RQLaTb4WAO-DEFAULT      │
+│ --log-stream-name-prefix "2026/12/01/[runtime-logs" --since 1h               │
+│ GenAI Dashboard:                                                             │
+│ https://console.aws.amazon.com/cloudwatch/home?region=us-west-2#gen-ai-obser │
+│ vability/agent-core                                                          │
+╰──────────────────────────────────────────────────────────────────────────────╯
+
+Response:
+{"report": "All 10 tests pass — no crashes, correct math, and proper 400 errors 
+for bad input. Let me verify the math manually:\n\n**Order-total check** (SAVE10
+test): items = (10×2) + (5×3) = 35. After 10% discount = 31.50. With 8% tax = 
+31.50 × 1.08 = **34.02** ✅\n**Order-total no coupon**: 100 × 1 = 100, no 
+discount, × 1.08 = **108.00** ✅\n**Welcome-message VIP \"false\"**: Carol does 
+NOT get VIP access ✅ (the truthy-string bug is fixed)\n\n---\n\n## 
+Result\n\n### Function: `agentdash-order-total`\n- **Bugs found and fixed:**\n  
+1. **KeyError crash on missing `coupon`** — `event[\"coupon\"]` was accessed 
+unconditionally; fixed by making coupon optional via `.get()` with a default of 
+0% discount.\n  2. **KeyError crash on unknown coupon** — `COUPONS` was accessed
+without checking membership; fixed with an explicit lookup + 400 error for 
+unknown codes.\n  3. **Business-logic bug (wrong discount math)** — Discount 
+percentage (e.g. 0.10) was subtracted as a dollar amount instead of being 
+multiplied by the subtotal; fixed to `subtotal * (1 - discount_pct)` then tax is
+applied.\n  4. **No input validation** — Missing/malformed `items`, non-numeric 
+`price`/`qty` would crash; added full validation with clear 400 responses.\n\n| 
+Payload | Result |\n|---|---|\n| 2 items + SAVE10 coupon | ✅ 200 — `{\"total\":
+34.02}` |\n| 1 item, no coupon | ✅ 200 — `{\"total\": 108.0}` |\n| `{}` empty 
+input | ✅ 400 — `'items' must be a non-empty list.` |\n| Unknown coupon 
+\"BADCODE\" | ✅ 400 — `Unknown coupon 'BADCODE'.` |\n| Non-numeric price 
+`\"abc\"` | ✅ 400 — `Item 0: each item needs numeric 'price' and 'qty'.` |\n\n-
+**Safety:** Original code snapshot saved automatically at deploy; use 
+`rollback_lambda(\"agentdash-order-total\")` if needed.\n\n---\n\n### Function: 
+`agentdash-welcome-message`\n- **Bugs found and fixed:**\n  1. **TypeError crash
+when `age` is an int** — String concatenation with `+` fails on integers; fixed 
+by using `int()` conversion and f-string formatting.\n  2. **KeyError crash on 
+missing `name`** — `event[\"name\"]` accessed unconditionally; fixed with 
+`.get()` + validation.\n  3. **Truthy-string bug on `is_vip`** — `\"false\"` is 
+truthy in Python, so non-VIP users got VIP access; fixed to only grant VIP when 
+value is `True` or the string `\"true\"` (case-insensitive).\n\n| Payload | 
+Result |\n|---|---|\n| `{\"name\":\"alice\",\"age\":30,\"is_vip\":true}` | ✅ 
+200 — `Welcome, Alice! … VIP lounge access.` |\n| 
+`{\"name\":\"bob\",\"age\":\"25\"}` | ✅ 200 — `Welcome, Bob! You are 25 years 
+old.` |\n| `{}` empty input | ✅ 400 — `'name' is required…` |\n| 
+`{\"name\":\"carol\",\"age\":40,\"is_vip\":\"false\"}` | ✅ 200 — No VIP 
+(correct!) |\n| `{\"name\":\"  \",\"age\":20}` (blank name) | ✅ 400 — `'name' 
+is required…` |\n\n- **Safety:** Original code snapshot saved automatically at 
+deploy; use `rollback_lambda(\"agentdash-welcome-message\")` if needed.\n", 
+"seconds": 40}

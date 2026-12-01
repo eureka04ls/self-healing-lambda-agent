@@ -1,0 +1,7 @@
+{"Version":"2012-10-17","Statement":[
+ {"Effect":"Allow","Action":["lambda:GetFunction","lambda:UpdateFunctionCode","lambda:CreateFunction","lambda:InvokeFunction","lambda:PublishVersion","lambda:TagResource"],"Resource":"arn:aws:lambda:us-west-2:ACCOUNT_ID:function:agentdash-*"},
+ {"Effect":"Allow","Action":["lambda:ListFunctions","cloudwatch:GetMetricData"],"Resource":"*"},
+ {"Effect":"Allow","Action":["logs:FilterLogEvents"],"Resource":"arn:aws:logs:us-west-2:ACCOUNT_ID:log-group:/aws/lambda/agentdash-*"},
+ {"Effect":"Allow","Action":["iam:GetRole","iam:PassRole"],"Resource":"arn:aws:iam::ACCOUNT_ID:role/agentdash-lambda-role"},
+ {"Effect":"Allow","Action":["bedrock:InvokeModel","bedrock:InvokeModelWithResponseStream"],"Resource":"*"}
+]}
