@@ -34,6 +34,10 @@ failing function and heals them all.
   as $0.10, and `is_vip: "false"` granting VIP access. The agent caught them because it is
   told to *prove* correctness, not just stop the crash.
 - Patrol mode: 12/12 tests passing in 44 seconds locally, 40 seconds on AgentCore Runtime.
+- Safety net verified: a deliberately bad fix was deployed, failed its test, and was rolled back
+  to the original snapshot automatically.
+- Same loop builds new APIs too: "Build an API that converts Celsius to Fahrenheit" → deployed and
+  passed 7 tests in 18 seconds.
 
 ## How I built it
 

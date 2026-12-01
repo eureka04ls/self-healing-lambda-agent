@@ -1,0 +1,15 @@
+🚀 Deploying agentdash-rollback-test (3 lines)
+✅ agentdash-rollback-test created
+Function agentdash-rollback-test created successfully.
+🚀 Deploying agentdash-rollback-test (2 lines)
+📸 Snapshot of original code saved as version 1
+✅ agentdash-rollback-test updated
+Function agentdash-rollback-test updated successfully.
+🧪 Testing agentdash-rollback-test with {}
+💥 FAILED: {"errorMessage": "bad fix", "errorType": "RuntimeError", "requestId": "5057c15c-6c4a-4b07-9903-0bb88442e3ef", "stackTrace": ["  File \"/var/task/lambda_function.py\", line 2, in lambda_handler\n    ra
+Unhandled
+⏪ Rolling back agentdash-rollback-test to version 1
+Rolled back agentdash-rollback-test to version 1.
+🧪 Testing agentdash-rollback-test with {}
+✔ OK: {"statusCode": 200, "body": "{\"ok\": true, \"version\": \"original\"}"}
+after rollback: None {"statusCode": 200, "body": "{\"ok\": true, \"version\": \"original\"}"}

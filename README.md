@@ -24,6 +24,10 @@ Lambda throws errors ─► CloudWatch alarm ─► EventBridge rule ─► self
 - AgentCore Runtime patrol: both functions healed in **40 s** ([`output/run-agentcore.log`](output/run-agentcore.log))
 - **Zero-touch:** functions broke at 16:16:44 → alarms fired → EventBridge invoked the agent →
   both functions healed and verified by 16:18:30. **Under 2 minutes from failure to fix, no human involved.**
+- **Rollback verified:** a deliberately bad "fix" was deployed, failed, and `rollback_lambda` restored the
+  original snapshot, which then passed ([`output/run-rollback-test.log`](output/run-rollback-test.log))
+- **Build mode verified:** "Build an API that converts Celsius to Fahrenheit." → created, deployed and
+  passed 7 tests (incl. -40°C = -40°F and bad input) in **18 s** ([`output/run-build-new.log`](output/run-build-new.log))
 
 ### Screenshots
 
@@ -134,6 +138,8 @@ agentcore destroy
 aws lambda delete-function --function-name agentdash-order-total
 aws lambda delete-function --function-name agentdash-welcome-message
 aws lambda delete-function --function-name selfheal-trigger
+aws lambda delete-function --function-name agentdash-rollback-test
+aws lambda delete-function --function-name agentdash-celsius-to-fahrenheit
 aws cloudwatch delete-alarms --alarm-names agentdash-errors-agentdash-order-total agentdash-errors-agentdash-welcome-message
 aws events remove-targets --rule agentdash-alarm-to-selfheal --ids selfheal
 aws events delete-rule --name agentdash-alarm-to-selfheal
